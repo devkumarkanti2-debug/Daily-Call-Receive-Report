@@ -1,0 +1,182 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Call Receive Report</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#f3f5fa;
+ font-family:Arial,sans-serif;color:#17243b;
+}
+.header{
+ background:linear-gradient(135deg,#102d52,#2164a5);
+ color:white;padding:27px 20px 35px;
+ border-radius:0 0 25px 25px;
+}
+.header h2{margin:0;font-size:22px}
+.header p{margin:8px 0 0;color:#d5e7ff;font-size:13px}
+.container{max-width:480px;margin:-15px auto 25px;padding:0 16px}
+.total{
+ background:white;padding:22px;border-radius:17px;
+ box-shadow:0 5px 20px #17243b12;
+ text-align:center;
+}
+.total small{color:#78849a;font-weight:bold;letter-spacing:1px}
+.total h1{font-size:38px;color:#15549a;margin:10px 0}
+.total p{margin:0;color:#8993a5;font-size:12px}
+.section-title{font-size:17px;margin:25px 2px 12px}
+.item{
+ background:white;border-radius:13px;
+ padding:15px;margin-bottom:10px;
+ display:flex;align-items:center;justify-content:space-between;
+ box-shadow:0 3px 12px #00000008;
+}
+.name{font-weight:bold;font-size:15px}
+.sub{font-size:11px;color:#9aa3b2;margin-top:5px}
+.controls{display:flex;align-items:center;gap:9px}
+button{
+ border:0;cursor:pointer;border-radius:9px;
+ font-weight:bold;
+}
+.minus,.plus{width:34px;height:34px;font-size:19px}
+.minus{background:#fff0f0;color:#dc4444}
+.plus{background:#e9f2ff;color:#1761aa}
+.count{min-width:22px;text-align:center;font-size:18px}
+.share{
+ width:100%;padding:16px;background:#16a36a;
+ color:white;font-size:15px;margin-top:18px;
+}
+.history{
+ background:white;border-radius:15px;
+ padding:18px;margin-top:20px;
+ box-shadow:0 3px 12px #00000008;
+}
+.history h3{margin:0 0 15px;font-size:17px}
+input{
+ width:100%;padding:13px;border:1px solid #dce1e9;
+ border-radius:9px;font-size:15px;margin-bottom:12px;
+}
+.view,.today{
+ width:100%;padding:13px;font-size:14px;
+}
+.view{background:#164d85;color:white}
+.today{background:#edf2f8;color:#164d85;margin-top:9px}
+.status{text-align:center;color:#77849a;font-size:12px;margin:17px}
+</style>
+</head>
+<body>
+
+<div class="header">
+<h2>DAILY CALL REPORT</h2>
+<p>CALL RECEIVE MANAGEMENT DASHBOARD</p>
+</div>
+
+<div class="container">
+
+<div class="total">
+<small>TOTAL CALLS RECEIVED</small>
+<h1 id="total">0</h1>
+<p>Daily Performance Overview</p>
+</div>
+
+<h3 class="section-title">Call Details</h3>
+<div id="list"></div>
+
+<button class="share" onclick="shareReport()">
+↗ SHARE REPORT ON WHATSAPP
+</button>
+
+<div class="history">
+<h3>📅 Previous Reports</h3>
+<input type="date" id="historyDate">
+<button class="view" onclick="viewHistory()">VIEW OLD REPORT</button>
+<button class="today" onclick="showToday()">BACK TO TODAY</button>
+</div>
+
+<div class="status" id="status">✓ Report automatically saved</div>
+
+</div>
+
+<script>
+const places=["Muzaffarpur","Patna","Bhagalpur","Lucknow","Ranchi","Enquiry"];
+
+function today(){
+let d=new Date();
+return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+let currentDate=today();
+let values=load(currentDate);
+let readOnly=false;
+
+function load(date){
+try{
+return JSON.parse(localStorage.getItem("callreport_"+date))||[0,0,0,0,0,0];
+}catch(e){return [0,0,0,0,0,0];}
+}
+
+function save(){
+if(readOnly)return;
+localStorage.setItem("callreport_"+currentDate,JSON.stringify(values));
+document.getElementById("status").innerText="✓ Changes saved successfully";
+}
+
+function render(){
+document.getElementById("list").innerHTML=places.map((p,i)=>`
+<div class="item">
+<div>
+<div class="name">${p}</div>
+<div class="sub">Call received</div>
+</div>
+<div class="controls">
+${readOnly?"":`<button class="minus" onclick="change(${i},-1)">−</button>`}
+<span class="count">${values[i]}</span>
+${readOnly?"":`<button class="plus" onclick="change(${i},1)">+</button>`}
+</div>
+</div>`).join("");
+
+document.getElementById("total").innerText=
+values.reduce((a,b)=>a+b,0);
+}
+
+function change(i,n){
+values[i]=Math.max(0,values[i]+n);
+save();render();
+}
+
+function viewHistory(){
+let d=document.getElementById("historyDate").value;
+if(!d){alert("Select report date");return;}
+currentDate=d;
+values=load(d);
+readOnly=true;
+render();
+document.getElementById("status").innerText=
+localStorage.getItem("callreport_"+d)?"Previous report opened":"No report available on this date";
+}
+
+function showToday(){
+currentDate=today();
+values=load(currentDate);
+readOnly=false;
+document.getElementById("historyDate").value=currentDate;
+render();
+document.getElementById("status").innerText="✓ Today's report";
+}
+
+function shareReport(){
+let msg="📞 DAILY CALL RECEIVE REPORT\n";
+msg+="📅 DATE: "+currentDate+"\n\n";
+places.forEach((p,i)=>msg+=p+" : "+values[i]+"\n");
+msg+="\nTOTAL CALLS: "+values.reduce((a,b)=>a+b,0);
+window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank");
+}
+
+document.getElementById("historyDate").value=today();
+render();
+</script>
+</body>
+</html>
